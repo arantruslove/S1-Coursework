@@ -1,3 +1,4 @@
+import numpy as np
 from scipy.stats import crystalball, expon, uniform, norm
 
 
@@ -6,9 +7,9 @@ def check_input(func):
 
     def wrapper(*args):
         x, x_min, x_max = args[0], args[-2], args[-1]
-        if not x_min <= x <= x_max:
+        if not np.all((x_min <= x) & (x <= x_max)):
             raise ValueError(
-                f"x is {x} but x must fall within the range [{x_min}, {x_max}]"
+                f"input contains values outside the range [{x_min}, {x_max}]"
             )
         return func(*args)
 
@@ -70,7 +71,7 @@ def total_pdf(
 ):
     """PDF of signal + background as a function of X and Y."""
     if not 0 <= f <= 1:
-        return ValueError(f"f is {f} but must fall in the range [0, 1]")
+        raise ValueError(f"f is {f} but must fall in the range [0, 1]")
 
     p_s = signal_pdf(x, y, mu, sigma, beta, m, lam, x_min, x_max, y_min, y_max)
     p_b = background_pdf(x, y, mu_b, sigma_b, x_min, x_max, y_min, y_max)
