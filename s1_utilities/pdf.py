@@ -17,7 +17,7 @@ def check_input(func):
 
 
 @check_input
-def g_s(x, mu, sigma, beta, m, x_min=0, x_max=5):
+def g_s(x, mu, sigma, beta, m, x_min, x_max):
     """PDF of the X component of the signal."""
     # Renormalisation factor due to truncation
     cdf_min = crystalball.cdf(x_min, beta, m, loc=mu, scale=sigma)
@@ -27,7 +27,7 @@ def g_s(x, mu, sigma, beta, m, x_min=0, x_max=5):
 
 
 @check_input
-def h_s(y, lam, y_min=0, y_max=10):
+def h_s(y, lam, y_min, y_max):
     """PDF of the Y component of the signal."""
     # Renormalisation factor due to truncation
     cdf_min = expon.cdf(y_min, scale=1 / lam)
@@ -37,13 +37,13 @@ def h_s(y, lam, y_min=0, y_max=10):
 
 
 @check_input
-def g_b(x, x_min=0, x_max=5):
+def g_b(x, x_min, x_max):
     """PDF of the X component of the background."""
     return uniform.pdf(x, loc=x_min, scale=x_max - x_min)
 
 
 @check_input
-def h_b(y, mu, sigma, y_min=0, y_max=10):
+def h_b(y, mu, sigma, y_min, y_max):
     """PDF of the Y component of the background."""
     # Renormalisation factor due to truncation
     cdf_min = norm.cdf(y_min, loc=mu, scale=sigma)
@@ -52,14 +52,14 @@ def h_b(y, mu, sigma, y_min=0, y_max=10):
     return norm.pdf(y, loc=mu, scale=sigma) * trunc_scale
 
 
-def signal_pdf(x, y, mu, sigma, beta, m, lam, x_min=0, x_max=5, y_min=0, y_max=10):
+def signal_pdf(x, y, mu, sigma, beta, m, lam, x_min, x_max, y_min, y_max):
     """Joint PDF (X, Y) of the signal."""
     p_x = g_s(x, mu, sigma, beta, m, x_min, x_max)
     p_y = h_s(y, lam, y_min, y_max)
     return p_x * p_y
 
 
-def background_pdf(x, y, mu, sigma, x_min=0, x_max=5, y_min=0, y_max=10):
+def background_pdf(x, y, mu, sigma, x_min, x_max, y_min, y_max):
     """Joint PDF (X, Y) of the background."""
     p_x = g_b(x, x_min, x_max)
     p_y = h_b(y, mu, sigma, y_min, y_max)
@@ -67,7 +67,7 @@ def background_pdf(x, y, mu, sigma, x_min=0, x_max=5, y_min=0, y_max=10):
 
 
 def total_pdf(
-    x, y, f, mu, sigma, beta, m, lam, mu_b, sigma_b, x_min=0, x_max=5, y_min=0, y_max=10
+    x, y, f, mu, sigma, beta, m, lam, mu_b, sigma_b, x_min, x_max, y_min, y_max
 ):
     """PDF of signal + background as a function of X and Y."""
     if not 0 <= f <= 1:
