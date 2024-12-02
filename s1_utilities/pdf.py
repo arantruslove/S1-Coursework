@@ -2,77 +2,67 @@ import numpy as np
 from scipy.stats import crystalball, expon, uniform, norm
 
 
-def check_input(func):
-    """Checks that the input x falls between x_min and x_max."""
+class SB_PDF:
+    """Class for the signal + background PDF."""
 
-    def wrapper(*args):
-        x, x_min, x_max = args[0], args[-2], args[-1]
-        if not np.all((x_min <= x) & (x <= x_max)):
-            raise ValueError(
-                f"input contains values outside the range [{x_min}, {x_max}]"
-            )
-        return func(*args)
+    def __init__(
+        self, f, mu, sigma, beta, m, lam, mu_b, sigma_b, x_min, x_max, y_min, y_max
+    ):
+        """Initialize the parameters for the signal + background PDF."""
+        self.f = f
+        self.mu = mu
+        self.sigma = sigma
+        self.beta = beta
+        self.m = m
+        self.lam = lam
+        self.mu_b = mu_b
+        self.sigma_b = sigma_b
+        self.x_min = x_min
+        self.x_max = x_max
+        self.y_min = y_min
+        self.y_max = y_max
 
-    return wrapper
+    # PDF Evaluations
+    def g_s(self, x):
+        """PDF of the X component of the signal."""
+        cdf_min = crystalball.cdf(
+            self.x_min, self.beta, self.m, loc=self.mu, scale=self.sigma
+        )
+        cdf_max = crystalball.cdf(
+            self.x_max, self.beta, self.m, loc=self.mu, scale=self.sigma
+        )
+        trunc_scale = 1 / (cdf_max - cdf_min)
+        return (
+            crystalball.pdf(x, self.beta, self.m, loc=self.mu, scale=self.sigma)
+            * trunc_scale
+        )
 
+    def h_s(self, y):
+        """PDF of the Y component of the signal."""
+        cdf_min = expon.cdf(self.y_min, scale=1 / self.lam)
+        cdf_max = expon.cdf(self.y_max, scale=1 / self.lam)
+        trunc_scale = 1 / (cdf_max - cdf_min)
+        return expon.pdf(y, scale=1 / self.lam) * trunc_scale
 
-@check_input
-def g_s(x, mu, sigma, beta, m, x_min, x_max):
-    """PDF of the X component of the signal."""
-    # Renormalisation factor due to truncation
-    cdf_min = crystalball.cdf(x_min, beta, m, loc=mu, scale=sigma)
-    cdf_max = crystalball.cdf(x_max, beta, m, loc=mu, scale=sigma)
-    trunc_scale = 1 / (cdf_max - cdf_min)
-    return crystalball.pdf(x, beta, m, loc=mu, scale=sigma) * trunc_scale
+    def g_b(self, x):
+        """PDF of the X component of the background."""
+        return uniform.pdf(x, loc=self.x_min, scale=self.x_max - self.x_min)
 
+    def h_b(self, y):
+        """PDF of the Y component of the background."""
+        cdf_min = norm.cdf(self.y_min, loc=self.mu_b, scale=self.sigma_b)
+        cdf_max = norm.cdf(self.y_max, loc=self.mu_b, scale=self.sigma_b)
+        trunc_scale = 1 / (cdf_max - cdf_min)
+        return norm.pdf(y, loc=self.mu_b, scale=self.sigma_b) * trunc_scale
 
-@check_input
-def h_s(y, lam, y_min, y_max):
-    """PDF of the Y component of the signal."""
-    # Renormalisation factor due to truncation
-    cdf_min = expon.cdf(y_min, scale=1 / lam)
-    cdf_max = expon.cdf(y_max, scale=1 / lam)
-    trunc_scale = 1 / (cdf_max - cdf_min)
-    return expon.pdf(y, scale=1 / lam) * trunc_scale
+    def signal(self, x, y):
+        """Joint PDF (X, Y) of the signal."""
+        return self.g_s(x) * self.h_s(y)
 
+    def background(self, x, y):
+        """Joint PDF (X, Y) of the background."""
+        return self.g_b(x) * self.h_b(y)
 
-@check_input
-def g_b(x, x_min, x_max):
-    """PDF of the X component of the background."""
-    return uniform.pdf(x, loc=x_min, scale=x_max - x_min)
-
-
-@check_input
-def h_b(y, mu, sigma, y_min, y_max):
-    """PDF of the Y component of the background."""
-    # Renormalisation factor due to truncation
-    cdf_min = norm.cdf(y_min, loc=mu, scale=sigma)
-    cdf_max = norm.cdf(y_max, loc=mu, scale=sigma)
-    trunc_scale = 1 / (cdf_max - cdf_min)
-    return norm.pdf(y, loc=mu, scale=sigma) * trunc_scale
-
-
-def signal_pdf(x, y, mu, sigma, beta, m, lam, x_min, x_max, y_min, y_max):
-    """Joint PDF (X, Y) of the signal."""
-    p_x = g_s(x, mu, sigma, beta, m, x_min, x_max)
-    p_y = h_s(y, lam, y_min, y_max)
-    return p_x * p_y
-
-
-def background_pdf(x, y, mu, sigma, x_min, x_max, y_min, y_max):
-    """Joint PDF (X, Y) of the background."""
-    p_x = g_b(x, x_min, x_max)
-    p_y = h_b(y, mu, sigma, y_min, y_max)
-    return p_x * p_y
-
-
-def total_pdf(
-    x, y, f, mu, sigma, beta, m, lam, mu_b, sigma_b, x_min, x_max, y_min, y_max
-):
-    """PDF of signal + background as a function of X and Y."""
-    if not 0 <= f <= 1:
-        raise ValueError(f"f is {f} but must fall in the range [0, 1]")
-
-    p_s = signal_pdf(x, y, mu, sigma, beta, m, lam, x_min, x_max, y_min, y_max)
-    p_b = background_pdf(x, y, mu_b, sigma_b, x_min, x_max, y_min, y_max)
-    return f * p_s + (1 - f) * p_b
+    def total(self, x, y):
+        """PDF of signal + background as a function of X and Y."""
+        return self.f * self.signal(x, y) + (1 - self.f) * self.background(x, y)
