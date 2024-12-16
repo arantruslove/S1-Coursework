@@ -11,6 +11,7 @@ RUN pip install -r requirements.txt
 RUN pip install -e .
 
 # Start the Jupyter notebooks on port 8888
-WORKDIR /s1/notebooks
+WORKDIR /s1
 CMD ["jupyter", "notebook", "--port=8888", "--no-browser", "--ip=0.0.0.0", \
-    "--allow-root", "--NotebookApp.token=''"]
+    "--allow-root", "--NotebookApp.token=''", "--notebook-dir=/s1/notebooks"]
+
